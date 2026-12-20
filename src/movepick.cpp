@@ -479,7 +479,29 @@ ExtMove* MovePicker::generate_and_score() {
             value += PieceValue[pt] * v;
 
             if (lph)
-                value += 8 * (*lph)[m.raw()] / (1 + ply);
+            {
+                // Constant divisors let the compiler avoid integer division.
+                static_assert(LOW_PLY_HISTORY_SIZE == 5);
+                const int bonus = 8 * (*lph)[m.raw()];
+                switch (ply)
+                {
+                case 0 :
+                    value += bonus;
+                    break;
+                case 1 :
+                    value += bonus / 2;
+                    break;
+                case 2 :
+                    value += bonus / 3;
+                    break;
+                case 3 :
+                    value += bonus / 4;
+                    break;
+                case 4 :
+                    value += bonus / 5;
+                    break;
+                }
+            }
 
             // bonus for checks
             if ((pos.check_squares(pt) & to) && pos.see_ge(m, -75))
